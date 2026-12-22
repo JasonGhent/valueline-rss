@@ -21,8 +21,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Build feed
@@ -32,7 +32,7 @@ jobs:
       # Always upload the built feed so it can be inspected/downloaded even while
       # Pages publishing is unavailable (e.g. a private repo on the Free plan).
       - name: Upload feed artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: valueline-feed
           path: public/
@@ -40,7 +40,7 @@ jobs:
       # behind the PUBLISH_PAGES repo variable so runs stay green until it's set.
       - name: Upload Pages artifact
         if: vars.PUBLISH_PAGES == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
@@ -52,6 +52,18 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/configure-pages@v5
-      - uses: actions/deploy-pages@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/deploy-pages@v5
         id: deploy
+
+  # GitHub disables scheduled workflows after 60 days without repo activity.
+  # Re-enabling this one on every run is meant to restart that clock.
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep the schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/enable"
